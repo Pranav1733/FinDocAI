@@ -1,16 +1,25 @@
-from rag.prepare_corpus import get_all_chunks
 from rag.vector_store import VectorStore
 from rag.llm_answer import generate_answer
+from rag.prepare_corpus import get_all_chunks
 
 
 class RAGPipeline:
     def __init__(self):
-        self.chunks = get_all_chunks()
-        self.vs = VectorStore()
-        self.vs.build_index(self.chunks)
+        # 1. Load and chunk documents
+        chunks = get_all_chunks()
 
-    def ask(self, question):
-        retrieved = self.vs.search(question)
-        context = "\n\n".join(retrieved)
-        return generate_answer(context, question)
+        # 2. Build vector index
+        self.vector_store = VectorStore()
+        self.vector_store.build_index(chunks)
 
+    def ask(self, question: str) -> str:
+        # 3. Retrieve relevant chunks
+        retrieved_chunks = self.vector_store.search(question, top_k=3)
+
+        # 4. Build context
+        context = "\n".join(retrieved_chunks)
+
+        # 5. Generate answer
+        answer = generate_answer(context, question)
+
+        return answer
